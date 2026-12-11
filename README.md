@@ -2,7 +2,7 @@
 
 Visitor Simulator sends simulated visitors to your website in a real browser. Each visitor has a goal ("find the return policy", "add a size M jacket to the cart"), its own habits, language and device, and tries to reach the goal the way a person would. You get every step with a screenshot, where the visitor got stuck, the problems it ran into with advice, and accessibility checks of the pages it opened.
 
-Use it from an AI assistant (MCP), from your code (REST API), or in CI (the GitHub Action in this repository). It is part of [Insite AI](https://insiteai.app/VisitorSimulator) by Insite Labs.
+Use it from an AI assistant (MCP), from your code (REST API), or in CI (the GitHub Action in this repository). It is part of [Insite AI](https://insiteai.app/VisitorSimulator) by [Insite Labs](https://insitelabs.ai).
 
 ## Before you start
 
@@ -78,6 +78,6 @@ Start a test, wait for it with `GET .../tests/{testId}?wait=30`, read each visit
 ## Links
 
 - [Privacy policy](https://insiteai.app/Legal?section=privacy) and [terms](https://insiteai.app/Legal?section=terms)
-- Support: the Support page of the portal
+- Support: [support@insitelabs.ai](mailto:support@insitelabs.ai) or the Support page of the portal
 
 The action and scripts in this repository are MIT licensed. The service itself is covered by the terms above.
