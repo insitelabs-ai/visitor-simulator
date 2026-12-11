@@ -1,0 +1,21 @@
+# Runs a Visitor Simulator suite after every successful production deployment (Vercel, Netlify and others report deployments
+# to GitHub) and by hand. Copy to .github/workflows/visitor-simulator.yml. The suite runs on the site's address (the site you
+# verified), so preview deployments are skipped.
+# Repository settings (Settings, Secrets and variables, Actions): secret VS_API_KEY, variables VS_SITE_ID and VS_SUITE_ID.
+name: Visitor Simulator
+
+on:
+  workflow_dispatch:
+  deployment_status:
+
+jobs:
+  suite:
+    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && startsWith(github.event.deployment.environment, 'production'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: insitelabs-ai/visitor-simulator@v1
+        with:
+          api-key: ${{ secrets.VS_API_KEY }}
+          site-id: ${{ vars.VS_SITE_ID }}
+          suite-id: ${{ vars.VS_SUITE_ID }}

@@ -1,0 +1,22 @@
+# Runs a Visitor Simulator suite for a pull request and posts the result as a comment.
+# The suite runs on the site's address (the production site you verified), not on the pull request's preview.
+name: Visitor Simulator (pull request)
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: insitelabs-ai/visitor-simulator@v1
+        with:
+          api-key: ${{ secrets.VS_API_KEY }}
+          site-id: ${{ vars.VS_SITE_ID }}
+          suite-id: ${{ vars.VS_SUITE_ID }}
+          pr-comment: "true"
