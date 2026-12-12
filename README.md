@@ -36,9 +36,11 @@ Things to ask:
 
 Before a tool spends visits, the assistant shows what will run and asks you to confirm.
 
-## Run suites in CI (GitHub Action)
+## Run tests and suites in CI (GitHub Action)
 
-A suite is a set of tests with a pass rule each (for example: at least 80% of the visitors reach the goal, average ease at least 5). Make suites in the Visitor Simulator app (Suites tab), then run them from a workflow:
+The action runs either a **suite** or one **test** and fails the step when it does not pass.
+
+- A suite is a set of tests with a pass rule each (for example: at least 80% of the visitors reach the goal, average ease at least 5). Suites come with Pro. Make them in the Visitor Simulator app (Suites tab), then run them from a workflow:
 
 ```yaml
 - uses: insitelabs-ai/visitor-simulator@v1
@@ -48,22 +50,34 @@ A suite is a set of tests with a pass rule each (for example: at least 80% of th
     suite-id: ${{ vars.VS_SUITE_ID }}
 ```
 
-The step fails when the suite does not pass and writes a job summary with every test's result and report link.
+- A test works on every plan. Run a test once in the app, through the API or from your assistant, then run it again from a workflow with the same goal, visitors, device and start page. It passes when every visitor reaches the goal, or as many as `min-reached`:
+
+```yaml
+- uses: insitelabs-ai/visitor-simulator@v1
+  with:
+    api-key: ${{ secrets.VS_API_KEY }}
+    site-id: ${{ vars.VS_SITE_ID }}
+    test-id: ${{ vars.VS_TEST_ID }}
+```
+
+The step writes a job summary with the result of every test or visitor and the report link.
 
 | Input | Required | Default | |
 |---|---|---|---|
 | `api-key` | yes | | API key with "Read and start tests" access |
-| `site-id` | yes | | Site id (API keys page, or `GET /v1/sites`) |
-| `suite-id` | yes | | Suite id (`GET /v1/sites/{siteId}/suites`) |
+| `site-id` | yes | | Site id (the address of the site's page in the portal, or `GET /v1/sites`) |
+| `suite-id` | one of the two | | Suite id (`GET /v1/sites/{siteId}/suites`) |
+| `test-id` | one of the two | | A finished test to run again (`GET /v1/sites/{siteId}/tests`, or the id in the test's report address) |
+| `min-reached` | no | all visitors | With `test-id`: how many visitors must reach the goal |
 | `timeout-minutes` | no | `30` | How long to wait for the verdict |
 | `pr-comment` | no | `false` | Post the result as a pull request comment (needs `pull-requests: write`) |
 | `api-url` | no | `https://vs-api.insiteai.app` | |
 
-Outputs: `passed`, `verdict`, `run-id`, `report-url`.
+Outputs: `passed`, `verdict` (`passed`, `failed` or `incomplete`), `run-id` (the suite run, or the new test), `report-url`.
 
-Examples: [after a production deployment](examples/after-deploy.yml), [on a pull request with a comment](examples/pull-request.yml). Tests run on the address of the site you verified. A suite runs once at a time: a second start while it runs waits for the running one and spends nothing.
+Examples: [a suite after a production deployment](examples/after-deploy.yml), [a test after a production deployment](examples/test-after-deploy.yml), [on a pull request with a comment](examples/pull-request.yml). Tests run on the address of the site you verified. Each visitor spends one visit. A suite runs once at a time: a second start while it runs waits for the running one and spends nothing.
 
-Other CI systems: [`scripts/run-suite.sh`](scripts/run-suite.sh) needs bash, curl and jq. Exit code 0 passed, 1 not passed, 2 not run.
+Other CI systems: [`scripts/run-suite.sh`](scripts/run-suite.sh) and [`scripts/run-test.sh`](scripts/run-test.sh) need bash, curl and jq. Exit code 0 passed, 1 not passed, 2 not run.
 
 ## REST API
 

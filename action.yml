@@ -1,5 +1,5 @@
 name: Visitor Simulator
-description: Run a Visitor Simulator suite (simulated visitors try real goals on your site) and fail the job when it does not pass.
+description: Run a Visitor Simulator suite or test (simulated visitors try real goals on your site) and fail the job when it does not pass.
 author: Insite Labs
 branding:
   icon: eye
@@ -10,11 +10,20 @@ inputs:
     description: Visitor Simulator API key with "Read and start tests" access. Keep it in a repository secret.
     required: true
   site-id:
-    description: The site id (API keys page of the Insite AI portal, or GET /v1/sites).
+    description: The site id (the address of the site's page in the Insite AI portal, or GET /v1/sites).
     required: true
   suite-id:
-    description: The suite id (GET /v1/sites/{siteId}/suites). Make suites in the Visitor Simulator app, Suites tab.
-    required: true
+    description: The suite to run (GET /v1/sites/{siteId}/suites). Suites come with Pro; make them on the Suites tab. Give suite-id or test-id.
+    required: false
+    default: ""
+  test-id:
+    description: A finished test to run again with the same goal and visitors (GET /v1/sites/{siteId}/tests). Works on every plan. Give suite-id or test-id.
+    required: false
+    default: ""
+  min-reached:
+    description: With test-id, how many visitors must reach the goal. Default all of them.
+    required: false
+    default: ""
   timeout-minutes:
     description: How long to wait for the verdict.
     required: false
@@ -34,31 +43,42 @@ inputs:
 
 outputs:
   passed:
-    description: '"true" when the suite passed.'
+    description: '"true" when the suite or test passed.'
     value: ${{ steps.suite.outputs.passed }}
   verdict:
-    description: The suite's verdict.
+    description: The verdict, for example passed, failed or incomplete.
     value: ${{ steps.suite.outputs.verdict }}
   run-id:
-    description: The id of the suite run.
+    description: The id of the suite run, or of the new test.
     value: ${{ steps.suite.outputs.run-id }}
   report-url:
-    description: The runs of the suite in the app.
+    description: The runs of the suite, or the test's report, in the app.
     value: ${{ steps.suite.outputs.report-url }}
 
 runs:
   using: composite
   steps:
-    - name: Run the suite
+    - name: Run Visitor Simulator
       id: suite
       shell: bash
       env:
         VS_API_KEY: ${{ inputs.api-key }}
         VS_SITE_ID: ${{ inputs.site-id }}
         VS_SUITE_ID: ${{ inputs.suite-id }}
+        VS_TEST_ID: ${{ inputs.test-id }}
+        VS_MIN_REACHED: ${{ inputs.min-reached }}
         VS_API_URL: ${{ inputs.api-url }}
         VS_TIMEOUT_MINUTES: ${{ inputs.timeout-minutes }}
-      run: bash "$GITHUB_ACTION_PATH/scripts/run-suite.sh"
+      run: |
+        if [ -n "$VS_SUITE_ID" ] && [ -n "$VS_TEST_ID" ]; then
+          echo "Give suite-id or test-id, not both." >&2; exit 2
+        elif [ -n "$VS_TEST_ID" ]; then
+          bash "$GITHUB_ACTION_PATH/scripts/run-test.sh"
+        elif [ -n "$VS_SUITE_ID" ]; then
+          bash "$GITHUB_ACTION_PATH/scripts/run-suite.sh"
+        else
+          echo "Give suite-id or test-id." >&2; exit 2
+        fi
     - name: Comment on the pull request
       if: always() && inputs.pr-comment == 'true' && github.event.pull_request.number
       shell: bash

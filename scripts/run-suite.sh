@@ -4,7 +4,7 @@
 # Exit code: 0 the suite passed, 1 it failed or is incomplete, 2 it could not be run or the wait timed out.
 # Settings (environment):
 #   VS_API_KEY          API key with "Read and start tests" access (keep it in the CI secrets)
-#   VS_SITE_ID          site id (GET /v1/sites, or the API keys page in the Insite AI portal)
+#   VS_SITE_ID          site id (GET /v1/sites, or the address of the site's page in the Insite AI portal)
 #   VS_SUITE_ID         suite id (GET /v1/sites/{siteId}/suites)
 #   VS_API_URL          optional, default https://vs-api.insiteai.app
 #   VS_TIMEOUT_MINUTES  optional, default 30

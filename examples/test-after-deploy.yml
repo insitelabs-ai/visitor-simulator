@@ -1,0 +1,23 @@
+# Runs one Visitor Simulator test again after every successful production deployment, and by hand. Works on every plan
+# (suites need Pro). Copy to .github/workflows/visitor-simulator.yml. The test runs with the same goal, visitors, device and
+# start page as the test you chose, on the site's address (the site you verified), so preview deployments are skipped.
+# Each visitor spends one visit per run.
+# Repository settings (Settings, Secrets and variables, Actions): secret VS_API_KEY, variables VS_SITE_ID and VS_TEST_ID.
+name: Visitor Simulator
+
+on:
+  workflow_dispatch:
+  deployment_status:
+
+jobs:
+  test:
+    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && startsWith(github.event.deployment.environment, 'production'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: insitelabs-ai/visitor-simulator@v1
+        with:
+          api-key: ${{ secrets.VS_API_KEY }}
+          site-id: ${{ vars.VS_SITE_ID }}
+          test-id: ${{ vars.VS_TEST_ID }}
+          # min-reached: 2   # how many visitors must reach the goal; default all of them
