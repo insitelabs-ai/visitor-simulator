@@ -60,7 +60,7 @@ The action runs either a **suite** or one **test** and fails the step when it do
     test-id: ${{ vars.VS_TEST_ID }}
 ```
 
-The step writes a job summary with the result of every test or visitor and the report link.
+The step writes a job summary with the result of every test or visitor and the report link; the result, or why the step could not run, also shows in the run's annotations.
 
 | Input | Required | Default | |
 |---|---|---|---|

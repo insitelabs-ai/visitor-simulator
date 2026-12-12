@@ -11,8 +11,19 @@
 # In GitHub Actions it also writes the outputs passed, verdict, run-id, report-url and summary-file, and a job summary.
 set -euo pipefail
 
+# In GitHub Actions the reason also goes to the run's annotations, so it shows on the run page and in the pull request checks.
+annotate() {
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then
+    local m="${2//\%/%25}"; m="${m//$'\r'/%0D}"; m="${m//$'\n'/%0A}"
+    echo "::$1 title=Visitor Simulator::$m"
+  fi
+}
+fail() { echo "$1" >&2; annotate error "$1"; exit 2; }
+
 api="${VS_API_URL:-https://vs-api.insiteai.app}"
-: "${VS_API_KEY:?Set VS_API_KEY}" "${VS_SITE_ID:?Set VS_SITE_ID}" "${VS_SUITE_ID:?Set VS_SUITE_ID}"
+[ -n "${VS_API_KEY:-}" ] || fail "Set VS_API_KEY (the api-key input): an API key with \"Read and start tests\" access."
+[ -n "${VS_SITE_ID:-}" ] || fail "Set VS_SITE_ID (the site-id input)."
+[ -n "${VS_SUITE_ID:-}" ] || fail "Set VS_SUITE_ID (the suite-id input)."
 timeout_minutes="${VS_TIMEOUT_MINUTES:-30}"
 auth=(-H "Authorization: Bearer ${VS_API_KEY}")
 
@@ -32,8 +43,7 @@ case "$status_code" in
     echo "The suite is running already; waiting for run ${run_id}."
     ;;
   *)
-    echo "The suite was not started (HTTP ${status_code}): $(jq -r '.error.message // .' <<<"$body" 2>/dev/null || echo "$body")" >&2
-    exit 2
+    fail "The suite was not started (HTTP ${status_code}): $(jq -r '.error.message // .' <<<"$body" 2>/dev/null || echo "$body")"
     ;;
 esac
 out run-id "$run_id"
@@ -45,8 +55,7 @@ while true; do
   status=$(jq -r '.status // empty' <<<"$run" 2>/dev/null || true)
   if [ "$status" = "completed" ]; then break; fi
   if [ "$(date +%s)" -ge "$deadline" ]; then
-    echo "No verdict after ${timeout_minutes} minutes." >&2
-    exit 2
+    fail "No verdict after ${timeout_minutes} minutes."
   fi
   # Not running (an error answer): do not ask in a tight loop.
   if [ "$status" != "running" ]; then sleep 10; fi
@@ -77,4 +86,9 @@ out verdict "$verdict"
 out report-url "$report_url"
 out summary-file "$summary_file"
 
-if [ "$passed" = "true" ]; then exit 0; else exit 1; fi
+if [ "$passed" = "true" ]; then
+  annotate notice "Suite passed. Report: ${report_url}"
+  exit 0
+fi
+annotate error "Suite not passed (${verdict}). Report: ${report_url}"
+exit 1
